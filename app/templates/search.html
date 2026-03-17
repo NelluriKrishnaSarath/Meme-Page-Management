@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Meme Reels</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: black;
+    font-family: system-ui, -apple-system;
+    overflow: hidden;
+}
+
+/* Back Button */
+#back-button {
+    position: fixed;
+    top: 35px; /* moved down */
+    left: 16px;
+    z-index: 1000;
+    padding: 10px 18px;
+    background: rgba(255,255,255,0.95);
+    color: #111;
+    border-radius: 22px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+}
+
+/* Reels Container */
+#reels-container {
+    height: 100vh;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+}
+
+#reels-container::-webkit-scrollbar {
+    display: none;
+}
+
+.reel {
+    height: 100vh;
+    scroll-snap-align: start;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: black;
+}
+
+/* Media */
+.reel-video,
+.reel-image {
+    max-width: 90%;
+    max-height: 80%;
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+}
+
+
+/* Info Badges */
+.reel-info {
+    position: absolute;
+    bottom: 95px;
+    left: 18px;
+    display: flex;
+    gap: 10px;
+    z-index: 10;
+}
+
+.badge {
+    padding: 6px 14px;
+    border-radius: 18px;
+    font-size: 0.85em;
+    font-weight: 700;
+    color: white;
+}
+
+.badge-language { background: #667eea; }
+.badge-year { background: #764ba2; }
+.badge-type { background: #f093fb; }
+
+/* Sound Button */
+.sound-btn {
+    position: absolute;
+    right: 18px;
+    bottom: 130px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    cursor: pointer;
+    z-index: 10;
+}
+</style>
+</head>
+
+<body>
+
+<a href="/" id="back-button">← Back</a>
+
+<div id="reels-container">
+
+{% for meme in memes %}
+<div class="reel">
+
+    {% if meme.meme_type == 'video' and meme.media %}
+    <video class="reel-video" loop autoplay playsinline preload="auto">
+        <source src="{{ meme.media.url }}" type="video/mp4">
+    </video>
+    <div class="sound-btn">🔊</div>
+
+    {% elif meme.meme_type == 'image' and meme.media %}
+    <img class="reel-image" src="{{ meme.media.url }}" alt="Meme">
+    {% endif %}
+
+    <div class="reel-info">
+        <span class="badge badge-language">🌐 {{ meme.get_language_display }}</span>
+        <span class="badge badge-year">📅 {{ meme.year }}</span>
+        <span class="badge badge-type">🎬 {{ meme.get_meme_type_display }}</span>
+    </div>
+
+</div>
+{% empty %}
+<div style="color:white;display:flex;align-items:center;justify-content:center;height:100vh;">
+    No memes found 😢
+</div>
+{% endfor %}
+
+</div>
+
+<script>
+/* AUTOPLAY CONTROL */
+const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+        const video = entry.target.querySelector('.reel-video');
+        if (!video) return;
+
+        if (entry.isIntersecting) {
+            video.muted = false;
+            video.play().catch(()=>{});
+        } else {
+            video.pause();
+            video.currentTime = 0;
+        }
+    });
+}, { threshold: 0.8 });
+
+document.querySelectorAll('.reel').forEach(reel => observer.observe(reel));
+
+/* SOUND TOGGLE */
+document.querySelectorAll('.sound-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const video = btn.parentElement.querySelector('.reel-video');
+        video.muted = !video.muted;
+        btn.textContent = video.muted ? '🔇' : '🔊';
+    });
+});
+</script>
+
+</body>
+</html>
